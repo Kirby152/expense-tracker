@@ -6,10 +6,15 @@ from sqlalchemy.orm import Session
 from database import SessionLocal, engine, Base
 from models import User, Category, Expense, Budget
 from sqlalchemy import func
+import os
+import json
+import pika
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Expense Tracker Service")
+
+RABBIT_HOST = os.getenv("RABBIT_HOST", "rabbitmq")
 
 def get_db():
     db = SessionLocal()
@@ -17,6 +22,27 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def publish_expense_event(expense_id: int, user_id: int, category_id: int, amount: float):
+    try:
+        connection = pika.BlockingConnection(pika.ConnectionParameters(RABBIT_HOST))
+        channel = connection.channel()
+        channel.queue_declare(queue='expense_events', durable=True)
+        message = {
+            "expense_id": expense_id,
+            "user_id": user_id,
+            "category_id": category_id,
+            "amount": amount
+        }
+        channel.basic_publish(
+            exchange='',
+            routing_key='expense_events',
+            body=json.dumps(message),
+            properties=pika.BasicProperties(delivery_mode=2)
+        )
+        connection.close()
+    except Exception as e:
+        print(f"Failed to publish event: {e}")
 
 # --- Схемы ---
 class CategoryCreate(BaseModel):
@@ -67,6 +93,7 @@ def add_expense(exp: ExpenseCreate, db: Session = Depends(get_db)):
     db.add(e)
     db.commit()
     db.refresh(e)
+    publish_expense_event(e.id, e.user_id, e.category_id, float(e.amount))
     return e
 
 # --- Бюджеты ---

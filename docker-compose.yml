@@ -8,8 +8,25 @@ services:
       DB_NAME: expenses
       DB_USER: postgres
       DB_PASS: postgres
+      RABBIT_HOST: rabbitmq
     depends_on:
       db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+  worker:
+    build: .
+    command: ["python", "-u", "worker.py"]
+    environment:
+      DB_HOST: db
+      DB_NAME: expenses
+      DB_USER: postgres
+      DB_PASS: postgres
+      RABBIT_HOST: rabbitmq
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
   db:
     image: postgres:16
@@ -25,6 +42,16 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
 volumes:
   pgdata:
