@@ -1,0 +1,24 @@
+---
+- name: Setup dev-server with Docker and run Expense Tracker
+  hosts: localhost
+  become: yes
+
+  tasks:
+    - name: Install Docker and Docker Compose
+      apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker service is running
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Start Expense Tracker with Docker Compose
+      community.docker.docker_compose_v2:
+        project_src: /home/belyakov/expense-tracker
+        state: present

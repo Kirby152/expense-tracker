@@ -1,10 +1,16 @@
 # Expense Tracker Service (DevOps)
 
-Сервис учёта домашних расходов.
+Сервис учёта домашних расходов и бюджетирования.
+
+## Стек
+- Python 3.12 + FastAPI
+- PostgreSQL 16
+- SQLAlchemy
+- Docker / Docker Compose
+- GitHub Actions (CI)
+- Kubernetes манифесты (k8s/)
+- Ansible плейбук (ansible/)
 
 ## Запуск
+```bash
 docker compose up -d --build
-
-## API
-- POST /expenses — добавить расход
-- GET /expenses — список расходов

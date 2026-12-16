@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expense-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: expense-api
+  template:
+    metadata:
+      labels:
+        app: expense-api
+    spec:
+      containers:
+        - name: api
+          image: expense-api:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_HOST
+              value: "postgres"
+            - name: DB_NAME
+              value: "expenses"
+            - name: DB_USER
+              value: "postgres"
+            - name: DB_PASS
+              value: "postgres"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: expense-api
+spec:
+  selector:
+    app: expense-api
+  ports:
+    - port: 80
+      targetPort: 8000
